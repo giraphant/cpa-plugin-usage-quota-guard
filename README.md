@@ -43,16 +43,16 @@ Response interceptors do not receive failed upstream responses. On affected CPA 
 
 ```bash
 go test ./...
-go build -buildmode=c-shared -o usage-quota-guard-v0.1.8.dylib ./cmd/plugin
+go build -buildmode=c-shared -o usage-quota-guard-v0.1.9.dylib ./cmd/plugin
 ```
 
 On Linux, build a `.so` instead:
 
 ```bash
-go build -buildmode=c-shared -o usage-quota-guard-v0.1.8.so ./cmd/plugin
+go build -buildmode=c-shared -o usage-quota-guard-v0.1.9.so ./cmd/plugin
 ```
 
-CPA plugin filenames should follow CPA's versioned convention, for example `usage-quota-guard-v0.1.8.dylib`.
+CPA plugin filenames should follow CPA's versioned convention, for example `usage-quota-guard-v0.1.9.dylib`.
 
 ## Install through CPA plugin store
 
@@ -71,7 +71,7 @@ The checked-in `dist/plugin-store/registry.json` uses CPA's `github-release` ins
 CPA will download the matching release asset named like:
 
 ```text
-usage-quota-guard_0.1.8_linux_amd64.zip
+usage-quota-guard_0.1.9_linux_amd64.zip
 ```
 
 and verify it with the release `checksums.txt` file.
@@ -79,8 +79,8 @@ and verify it with the release `checksums.txt` file.
 To publish a new version, push a tag:
 
 ```bash
-git tag v0.1.8
-git push origin v0.1.8
+git tag v0.1.9
+git push origin v0.1.9
 ```
 
 ## CPA config example
@@ -93,11 +93,15 @@ plugins:
       enabled: true
       priority: 100
 
+      # Optional. Defaults to ~/.cli-proxy-api/usage-quota-guard/ so key state
+      # survives host restarts even when CPA's working directory is ephemeral
+      # (e.g. Docker). Set explicit paths only if you want a different location;
+      # a cwd-relative path like ./data is wiped with the container filesystem.
       storage:
-        sqlite_path: "./data/usage-quota-guard.sqlite"
+        sqlite_path: ""
 
       secret:
-        secret_file: "./data/usage-quota-guard.secret"
+        secret_file: ""
         secret_env: "USAGE_QUOTA_GUARD_SECRET"
 
       frontend_auth:

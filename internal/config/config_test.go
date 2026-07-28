@@ -1,20 +1,26 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"testing"
 	"time"
 )
 
 func TestLoadDefaults(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Chdir(t.TempDir())
 	cfg, err := Load(nil)
 	if err != nil {
 		t.Fatalf("Load defaults: %v", err)
 	}
-	if cfg.Storage.SQLitePath != "./data/usage-quota-guard.sqlite" {
+	dataDir := filepath.Join(home, ".cli-proxy-api", "usage-quota-guard")
+	if cfg.Storage.SQLitePath != filepath.Join(dataDir, "usage-quota-guard.sqlite") {
 		t.Fatalf("sqlite path = %q", cfg.Storage.SQLitePath)
 	}
-	if cfg.Secret.SecretFile != "./data/usage-quota-guard.secret" {
+	if cfg.Secret.SecretFile != filepath.Join(dataDir, "usage-quota-guard.secret") {
 		t.Fatalf("secret file = %q", cfg.Secret.SecretFile)
 	}
 	if !cfg.UnknownKeyRegistration || cfg.UnknownKeyAccess != "deny" {
@@ -25,6 +31,24 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if !cfg.RouteHealth.Enabled || len(cfg.RouteHealth.Rules) == 0 {
 		t.Fatalf("route health defaults not enabled: %+v", cfg.RouteHealth)
+	}
+}
+
+func TestLoadKeepsLegacyRelativeDataDir(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("data", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("data/usage-quota-guard.sqlite", []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(nil)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Storage.SQLitePath != "./data/usage-quota-guard.sqlite" {
+		t.Fatalf("sqlite path = %q, want legacy ./data path", cfg.Storage.SQLitePath)
 	}
 }
 

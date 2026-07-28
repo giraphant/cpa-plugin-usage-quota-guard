@@ -3,6 +3,8 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -108,10 +110,10 @@ func Load(raw []byte) (Config, error) {
 		}
 	}
 	if cfg.Storage.SQLitePath == "" {
-		cfg.Storage.SQLitePath = "./data/usage-quota-guard.sqlite"
+		cfg.Storage.SQLitePath = defaultPath("usage-quota-guard.sqlite")
 	}
 	if cfg.Secret.SecretFile == "" {
-		cfg.Secret.SecretFile = "./data/usage-quota-guard.secret"
+		cfg.Secret.SecretFile = defaultPath("usage-quota-guard.secret")
 	}
 	if cfg.Secret.SecretEnv == "" {
 		cfg.Secret.SecretEnv = "USAGE_QUOTA_GUARD_SECRET"
@@ -155,11 +157,27 @@ func Load(raw []byte) (Config, error) {
 	return cfg, nil
 }
 
+// defaultPath resolves default data files. The plugin runs inside the CPA
+// host process, whose working directory is ephemeral in Docker deployments, so
+// a cwd-relative ./data loses all key state on restart. Anchor defaults under
+// ~/.cli-proxy-api (the volume CPA's own auth state persists on), but keep the
+// legacy ./data path when it already holds data from an older version.
+func defaultPath(name string) string {
+	legacy := "./data/" + name
+	if _, err := os.Stat(legacy); err == nil {
+		return legacy
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, ".cli-proxy-api", "usage-quota-guard", name)
+	}
+	return legacy
+}
+
 func Default() Config {
 	return Config{
 		Enabled:                true,
-		Storage:                StorageConfig{SQLitePath: "./data/usage-quota-guard.sqlite"},
-		Secret:                 SecretConfig{SecretFile: "./data/usage-quota-guard.secret", SecretEnv: "USAGE_QUOTA_GUARD_SECRET"},
+		Storage:                StorageConfig{SQLitePath: defaultPath("usage-quota-guard.sqlite")},
+		Secret:                 SecretConfig{SecretFile: defaultPath("usage-quota-guard.secret"), SecretEnv: "USAGE_QUOTA_GUARD_SECRET"},
 		FrontendAuth:           AuthConfig{Exclusive: true, AcceptedSources: defaultAcceptedSources()},
 		UnknownKeyRegistration: true,
 		UnknownKeyAccess:       UnknownAccessDeny,
