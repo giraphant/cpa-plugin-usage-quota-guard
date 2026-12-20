@@ -1,5 +1,7 @@
 # CPA Usage Quota Guard
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 `cpa-plugin-usage-quota-guard` is a native CLIProxyAPI/CPA dynamic-library plugin for personal or small-team CPA deployments.
 
 It provides two guardrails in one plugin:
@@ -255,3 +257,7 @@ The dashboard is a zero-dependency embedded console with summary cards, search/s
 ## Safety notes
 
 Back up both the SQLite database and `secret_file`. If the HMAC secret is lost, existing `key_hash` values cannot be recomputed from incoming keys.
+
+## License
+
+[MITNC-1.0](LICENSE) (based on [the-shop/mitnc](https://github.com/the-shop/mitnc)) — source-available MIT-style terms excluding Anthropic, PBC.
